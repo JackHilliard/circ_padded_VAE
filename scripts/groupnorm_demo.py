@@ -8,7 +8,7 @@ from diffusers import AutoencoderKLFlux2
 from padding_variants import apply_circular_padding, encode_with_replay
 from projection import zenith_view
 
-R = Path("results_groupnorm"); R.mkdir(exist_ok=True)
+R = Path("results/groupnorm"); R.mkdir(parents=True, exist_ok=True)
 P = Path("data_holdout/panos_1536")
 names = sorted(p.stem for p in P.glob("*.png"))
 H, W = 768, 1536

@@ -10,7 +10,7 @@ from flux2_circular_vae import apply_circular_padding
 from projection import erp_rays, pitch_back, pitch_poles_to_equator, zenith_view
 
 Image.MAX_IMAGE_PIXELS = None
-R = Path("results_pole"); (R / "pole_pass").mkdir(exist_ok=True)
+R = Path("results/pole"); (R / "pole_pass").mkdir(exist_ok=True)
 H, W, START, END = 768, 1536, np.radians(55), np.radians(65)
 saved = json.loads((R / "metrics.json").read_text()); names = saved["names"]
 vae = apply_circular_padding(AutoencoderKLFlux2.from_pretrained("black-forest-labs/FLUX.2-klein-4B", subfolder="vae", cache_dir="models").cuda().eval())
@@ -68,7 +68,7 @@ for j, k in enumerate(["Input", "Circular", "Circular + pole pass", "Circular er
     draw.text((j * (S + G) + S // 2, 10), k, fill="#0b0b0b", font=font, anchor="mm")
 for i, n in enumerate(picks):
     a = zenith_view(np.asarray(Image.open(f"data/panos_1536/{n}.png").convert("RGB")), S)
-    b = zenith_view(np.load(f"results/recon/{n}_circular.npy"), S); c = zenith_view(np.load(R / "pole_pass" / f"{n}.npy"), S)
+    b = zenith_view(np.load(f"results/baseline/recon/{n}_circular.npy"), S); c = zenith_view(np.load(R / "pole_pass" / f"{n}.npy"), S)
     err = lambda v: np.repeat(255 * (1 - np.clip(8 * np.abs(v - a).mean(2) / 255, 0, 1))[..., None], 3, 2)
     y = 20 + i * (S + 22)
     for j, v in enumerate([a, b, c, err(b), err(c)]):

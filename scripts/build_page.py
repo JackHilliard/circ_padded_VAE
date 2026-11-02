@@ -4,15 +4,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-B, T, O, ROLL = Path("results"), Path("results_rot30"), Path("site"), 128
+B, T, O, ROLL = Path("results/baseline"), Path("results/rot30"), Path("site"), 128
 (O / "img/base").mkdir(parents=True, exist_ok=True); (O / "img/rot").mkdir(exist_ok=True)
 for src, dst in [(B / "seam_comparison.png", "base_seam"), (B / "seam_error_maps.png", "base_error"), (T / "seam_comparison.png", "rot_seam"),
                  (T / "seam_error_maps.png", "rot_error"), (T / "file_join_comparison.png", "join_seam"), (T / "file_join_error_maps.png", "join_error")]:
     shutil.copy(src, O / "img" / f"{dst}.png")
 for src, dst in [("top_view_comparison", "top_view"), ("top_view_error_maps", "top_error"), ("top_view_padding_compare", "top_compare"), ("top_view_padding_errors", "top_compare_error"), ("top_view_pole_pass", "top_pole_pass")]:
-    shutil.copy(Path("results_pole") / f"{src}.png", O / "img" / f"{dst}.png")
-shutil.copy("results_crops/crop_top_comparison.png", O / "img/crop_top.png")
-shutil.copy("results_groupnorm/difference_from_stock.png", O / "img/gn_difference.png")
+    shutil.copy(Path("results/pole") / f"{src}.png", O / "img" / f"{dst}.png")
+shutil.copy("results/crops/crop_top_comparison.png", O / "img/crop_top.png")
+shutil.copy("results/groupnorm/difference_from_stock.png", O / "img/gn_difference.png")
 for f in (T / "qualitative_file_join").glob("*.png"):
     shutil.copy(f, O / "img" / f"join_{f.name}")
 for f in (B / "qualitative").glob("*.png"):
@@ -39,7 +39,7 @@ for r in json.loads((B / "seam.json").read_text()):
                       rot_circular=q["seam_circular"], join=join, typical=typical, join_ratio=join / typical))
 data = dict(base=json.loads((B / "metrics.json").read_text()), rot=json.loads((T / "metrics.json").read_text()),
             locations=json.loads((T / "seam_locations.json").read_text()), profiles=dict(base=profile(B), rot=profile(T)), panos=panos,
-            polePass=json.loads(Path("results_pole/pole_pass_metrics.json").read_text()),
-            groupnorm=json.loads(Path("results_groupnorm/metrics.json").read_text()))
+            polePass=json.loads(Path("results/pole/pole_pass_metrics.json").read_text()),
+            groupnorm=json.loads(Path("results/groupnorm/metrics.json").read_text()))
 html = Path("scripts/page_template.html").read_text().replace("__DATA__", json.dumps(data))
 (O / "index.html").write_text(html)

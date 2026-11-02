@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from PIL import Image, ImageDraw, ImageFont
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--results", default="results")
+ap.add_argument("--results", default="results/baseline")
 ap.add_argument("--roll-deg", type=float, default=0)
 A = ap.parse_args()
 R = Path(A.results); P = Path("data/panos_1536"); Q = R / "qualitative"; Q.mkdir(exist_ok=True)
@@ -128,5 +128,5 @@ if ROLL:
     (R / "qualitative_file_join").mkdir(exist_ok=True)
     for n in out["input_file_join_above_typical_x2"]:
         sheet([n], ["input", "constant", "circular", "constant error", "circular error"], [n], R / "qualitative_file_join" / f"{n}.png", ROLL)
-    diffs = [np.abs(np.roll(np.load(f"results/recon/{n}_circular.npy").astype(int), ROLL, 1) - np.load(R / "recon" / f"{n}_circular.npy").astype(int)).mean() / 255 for n in names]
+    diffs = [np.abs(np.roll(np.load(f"results/baseline/recon/{n}_circular.npy").astype(int), ROLL, 1) - np.load(R / "recon" / f"{n}_circular.npy").astype(int)).mean() / 255 for n in names]
     print("circular, rotated run vs rotating the unrotated run: mean abs diff", float(np.mean(diffs)))

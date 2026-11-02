@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projection import zenith_view
 
-R, B, P = Path("results_pole"), Path("results"), Path("data/panos_1536")
+R, B, P = Path("results/pole"), Path("results/baseline"), Path("data/panos_1536")
 SIZE, GAP, ROW_GAP, HEADER, LABEL = 488, 3, 4, 20, 18
 INK, MUTED = "#0b0b0b", "#52514e"
 font = ImageFont.load_default(13)

@@ -9,7 +9,7 @@ from circular_padding import make_lr_circular
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--panos", default="data/panos_1536")
-ap.add_argument("--out", default="results")
+ap.add_argument("--out", default="results/baseline")
 ap.add_argument("--roll-deg", type=float, default=0, help="yaw every panorama before the VAE; the rolled image is the ground truth")
 a = ap.parse_args()
 out = Path(a.out); (out / "recon").mkdir(parents=True, exist_ok=True)

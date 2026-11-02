@@ -23,8 +23,8 @@ Use it in another project: see `integration/INTEGRATION.md`.
     ./env/bin/python -I scripts/download_panos.py
     ./env/bin/python -I scripts/run_experiment.py
     ./env/bin/python -I scripts/analyze.py
-    ./env/bin/python -I scripts/run_experiment.py --roll-deg 30 --out results_rot30
-    ./env/bin/python -I scripts/analyze.py --results results_rot30 --roll-deg 30
+    ./env/bin/python -I scripts/run_experiment.py --roll-deg 30 --out results/rot30
+    ./env/bin/python -I scripts/analyze.py --results results/rot30 --roll-deg 30
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True ./env/bin/python -I scripts/diagnose_interior.py
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True ./env/bin/python -I scripts/diagnose_global_ops.py
 
@@ -85,7 +85,7 @@ The input join exceeds twice the typical column jump in 3 of 30 panoramas: `fire
 
 ## Top view and tested improvements (30 panoramas)
 
-`scripts/pole_experiment.py` then `scripts/top_views.py` write to `results_pole/`. The top view is a
+`scripts/pole_experiment.py` then `scripts/top_views.py` write to `results/pole/`. The top view is a
 90 degree perspective view looking straight up, covering the top quarter of the panorama's height.
 
 | Variant | Seam gap | L1 < 16 px | Sphere-weighted L1 | Top view L1 | Top 16 rows L1 |
@@ -103,14 +103,14 @@ Pole-aware padding fills top and bottom padding with the layer's edge rows flipp
 half the width. It adds a star artifact at the zenith, and the cause is not established.
 The two-way flip (`scripts/mirror_experiment.py`) flips edge rows both ways with no shift, which at
 padding 1 reverses the row left to right. Repeated edge row is that run without the left-right flip,
-saved in `results_pole/repeat_row_metrics.json`. All of these are far worse than zero padding at the
+saved in `results/pole/repeat_row_metrics.json`. All of these are far worse than zero padding at the
 poles on stock weights.
 GroupNorm replay needs a second encoder pass. None of these is in `integration/`.
 
 ## Ordinary photos and the pole pass
 
 `scripts/crop_experiment.py` uses 60 perspective crops, 65 degrees and 768 x 768, with no wrapping.
-Results go to `results_crops/`. Change in L1 within 16 px of each edge, against stock:
+Results go to `results/crops/`. Change in L1 within 16 px of each edge, against stock:
 
 | Repeated edges | Top | Bottom | Left | Right | Interior |
 |---|---|---|---|---|---|
@@ -125,7 +125,7 @@ Its lower seam gap and top row spread match resampling blur alone.
 ## GroupNorm replay on held-out panoramas
 
 `scripts/download_panos.py --seed 1 --out data_holdout --exclude data/panos.json` then
-`scripts/groupnorm_demo.py` test 30 new panoramas, with results in `results_groupnorm/`.
+`scripts/groupnorm_demo.py` test 30 new panoramas, with results in `results/groupnorm/`.
 
 | Metric | Constant | Circular | Circular + replay | Replay vs circular |
 |---|---|---|---|---|
@@ -141,22 +141,25 @@ It does nothing for decode-only use.
 ## Removing circular padding by depth
 
 `scripts/depth_sweep.py` keeps wrapping only at chosen feature resolutions, with results in
-`results_depth/`. On the 30 held-out panoramas, L1 within 8 px is 0.01189 for stock, 0.01102 for full
+`results/depth/`. On the 30 held-out panoramas, L1 within 8 px is 0.01189 for stock, 0.01102 for full
 wrapping, and 0.01439 at best for any partial setting tested. Middle-half L1 stays above stock in
 every partial setting that wraps in the encoder. The second encoder pass stays the only working
 interior fix.
 
 ## Figures
 
-- `results_pole/top_view_comparison.png`, `top_view_error_maps.png`, `top_view_pole_aware.png`.
-- `results_pole/top_view/`: top view for all 30 panoramas.
+Results are not tracked in git. The commands above and the scripts named in each section write them
+to `results/`.
 
-- `results_rot30/seam_comparison.png` and `seam_error_maps.png`: 30 degrees around the new VAE edge.
-- `results_rot30/file_join_comparison.png` and `file_join_error_maps.png`: 30 degrees around the file join.
+- `results/pole/top_view_comparison.png`, `top_view_error_maps.png`, `top_view_pole_aware.png`.
+- `results/pole/top_view/`: top view for all 30 panoramas.
 
-- `results/seam_comparison.png`: 30 degree section centred on the seam, full height, exact pixels.
+- `results/rot30/seam_comparison.png` and `seam_error_maps.png`: 30 degrees around the new VAE edge.
+- `results/rot30/file_join_comparison.png` and `file_join_error_maps.png`: 30 degrees around the file join.
+
+- `results/baseline/seam_comparison.png`: 30 degree section centred on the seam, full height, exact pixels.
   Examples are the best, thirds and worst panoramas by seam-gap improvement.
-- `results/seam_error_maps.png`: absolute error x8 for the same sections.
-- `results/edge_loss_profile.png`: L1 against distance from the edge.
-- `results/qualitative/`: all 30 panoramas.
-- `results/metrics.json`: all statistics.
+- `results/baseline/seam_error_maps.png`: absolute error x8 for the same sections.
+- `results/baseline/edge_loss_profile.png`: L1 against distance from the edge.
+- `results/baseline/qualitative/`: all 30 panoramas.
+- `results/baseline/metrics.json`: all statistics.

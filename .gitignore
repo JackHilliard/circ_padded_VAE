@@ -11,9 +11,5 @@ data_holdout/
 # Page build: regenerate with scripts/build_page.py
 site/
 
-# Per-panorama outputs: regenerate with the scripts in the README
-results*/recon/
-results*/qualitative/
-results*/qualitative_file_join/
-results_pole/top_view/
-results_pole/pole_pass/
+# Experiment outputs: regenerate with the scripts in the README
+results/

@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projection import zenith_view
 from padding_variants import encode_with_replay, make_pole
 
-R = Path("results_pole"); (R / "recon").mkdir(parents=True, exist_ok=True); (R / "top_view").mkdir(exist_ok=True)
+R = Path("results/pole"); (R / "recon").mkdir(parents=True, exist_ok=True); (R / "top_view").mkdir(exist_ok=True)
 INK, MUTED = "#0b0b0b", "#52514e"
 
 

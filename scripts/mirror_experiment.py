@@ -8,7 +8,7 @@ from diffusers import AutoencoderKLFlux2
 from padding_variants import MirrorPad, apply_circular_padding, encode_with_replay, make_mirror
 from projection import zenith_view
 
-R = Path("results_pole")
+R = Path("results/pole")
 H, W = 768, 1536
 lat_w = np.cos((np.arange(H) + .5) / H * np.pi - np.pi / 2)[:, None]
 regions = dict(top16=(slice(0, 16), slice(None)), top_quarter=(slice(0, H // 4), slice(None)), bottom_quarter=(slice(-H // 4, None), slice(None)),

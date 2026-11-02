@@ -15,7 +15,7 @@ import torch.nn.functional as F
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--panos", default="data/panos_1536")
-ap.add_argument("--out", default="results_depth/dev.json")
+ap.add_argument("--out", default="results/depth/dev.json")
 ap.add_argument("--cells", help="encoder,decoder pairs such as 4,4;3,4")
 a = ap.parse_args()
 H, W = 768, 1536
@@ -62,7 +62,7 @@ names = sorted(p.stem for p in Path(a.panos).glob("*.png"))
 parse = lambda v: v if len(v) == 4 else int(v)
 cells = [tuple(map(parse, c.split(","))) for c in a.cells.split(";")] if a.cells else [(e, d) for e in range(5) for d in range(5)]
 rows = {f"{e},{d}": [] for e, d in cells}
-out = Path(a.out); out.parent.mkdir(exist_ok=True)
+out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
 
 for i, n in enumerate(names):
     img = np.asarray(Image.open(Path(a.panos) / f"{n}.png").convert("RGB"), dtype=np.float32) / 255

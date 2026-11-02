@@ -10,8 +10,8 @@ from projection import perspective
 
 Image.MAX_IMAGE_PIXELS = None
 SIZE, FOV, B = 768, 65, 16
-R = Path("results_crops"); R.mkdir(exist_ok=True); C = Path("data/crops_768"); C.mkdir(exist_ok=True)
-names = json.loads(Path("results_pole/metrics.json").read_text())["names"]
+R = Path("results/crops"); R.mkdir(parents=True, exist_ok=True); C = Path("data/crops_768"); C.mkdir(exist_ok=True)
+names = json.loads(Path("results/pole/metrics.json").read_text())["names"]
 stock = AutoencoderKLFlux2.from_pretrained("black-forest-labs/FLUX.2-klein-4B", subfolder="vae", cache_dir="models").cuda().eval()
 models = dict(stock=stock, control=make_edge_pad(copy.deepcopy(stock), "constant", "constant"),
               ends=make_edge_pad(copy.deepcopy(stock), "constant", "replicate"),
