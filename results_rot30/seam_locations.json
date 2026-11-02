@@ -1,0 +1,22 @@
+{
+ "input": {
+  "vae_edge": 0.019191970769789395,
+  "file_join": 0.01946713870733486,
+  "typical": 0.01864753540305016
+ },
+ "constant": {
+  "vae_edge": 0.025910550562817717,
+  "file_join": 0.019118951978939796,
+  "typical": 0.018641124273783637
+ },
+ "circular": {
+  "vae_edge": 0.018689292846768332,
+  "file_join": 0.01919667982933921,
+  "typical": 0.01870699437182285
+ },
+ "input_file_join_above_typical_x2": [
+  "fireplace",
+  "kloofendal_overcast_puresky",
+  "wooden_studio_08"
+ ]
+}

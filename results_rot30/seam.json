@@ -1,0 +1,182 @@
+[
+ {
+  "name": "abandoned_factory_canteen_02",
+  "seam_input": 0.015019063837826252,
+  "seam_constant": 0.020680828019976616,
+  "seam_circular": 0.014913148246705532
+ },
+ {
+  "name": "altanka",
+  "seam_input": 0.009235430508852005,
+  "seam_constant": 0.014283246360719204,
+  "seam_circular": 0.008998051285743713
+ },
+ {
+  "name": "balcony",
+  "seam_input": 0.014768858440220356,
+  "seam_constant": 0.021990220993757248,
+  "seam_circular": 0.015957608819007874
+ },
+ {
+  "name": "beach_cloudy_bridge",
+  "seam_input": 0.01845724508166313,
+  "seam_constant": 0.02195226401090622,
+  "seam_circular": 0.01732807606458664
+ },
+ {
+  "name": "blue_grotto",
+  "seam_input": 0.042878542095422745,
+  "seam_constant": 0.05625070631504059,
+  "seam_circular": 0.039997320622205734
+ },
+ {
+  "name": "boiler_room",
+  "seam_input": 0.02261880412697792,
+  "seam_constant": 0.0282590351998806,
+  "seam_circular": 0.021394720301032066
+ },
+ {
+  "name": "clarens_midday",
+  "seam_input": 0.017544934526085854,
+  "seam_constant": 0.02717519924044609,
+  "seam_circular": 0.01789017766714096
+ },
+ {
+  "name": "construction_yard",
+  "seam_input": 0.01739174872636795,
+  "seam_constant": 0.024880673736333847,
+  "seam_circular": 0.01714717596769333
+ },
+ {
+  "name": "derelict_underpass",
+  "seam_input": 0.010889842174947262,
+  "seam_constant": 0.016206515952944756,
+  "seam_circular": 0.011107120662927628
+ },
+ {
+  "name": "emmarentia",
+  "seam_input": 0.042878542095422745,
+  "seam_constant": 0.055057600140571594,
+  "seam_circular": 0.041963834315538406
+ },
+ {
+  "name": "events_hall_interior",
+  "seam_input": 0.011785130947828293,
+  "seam_constant": 0.016651200130581856,
+  "seam_circular": 0.011888787150382996
+ },
+ {
+  "name": "ferndale_studio_02",
+  "seam_input": 0.005775122903287411,
+  "seam_constant": 0.012109903618693352,
+  "seam_circular": 0.007013330701738596
+ },
+ {
+  "name": "fireplace",
+  "seam_input": 0.009941790252923965,
+  "seam_constant": 0.013712038286030293,
+  "seam_circular": 0.009280817583203316
+ },
+ {
+  "name": "green_sanctuary",
+  "seam_input": 0.06986144930124283,
+  "seam_constant": 0.08881042897701263,
+  "seam_circular": 0.0683908462524414
+ },
+ {
+  "name": "hotel_room",
+  "seam_input": 0.006083196960389614,
+  "seam_constant": 0.009617709554731846,
+  "seam_circular": 0.006505909841507673
+ },
+ {
+  "name": "interior_construction",
+  "seam_input": 0.020918438211083412,
+  "seam_constant": 0.02618332952260971,
+  "seam_circular": 0.02049984224140644
+ },
+ {
+  "name": "kiara_9_dusk",
+  "seam_input": 0.01986655779182911,
+  "seam_constant": 0.02958492375910282,
+  "seam_circular": 0.018912071362137794
+ },
+ {
+  "name": "kloofendal_overcast_puresky",
+  "seam_input": 0.0020765250083059072,
+  "seam_constant": 0.005854306276887655,
+  "seam_circular": 0.0021624912042170763
+ },
+ {
+  "name": "pathway_morning",
+  "seam_input": 0.04725796729326248,
+  "seam_constant": 0.05452156811952591,
+  "seam_circular": 0.043786607682704926
+ },
+ {
+  "name": "peppermint_powerplant_2",
+  "seam_input": 0.028303716331720352,
+  "seam_constant": 0.029978301376104355,
+  "seam_circular": 0.028278013691306114
+ },
+ {
+  "name": "qwantani_mid_morning",
+  "seam_input": 0.01977975107729435,
+  "seam_constant": 0.02810192108154297,
+  "seam_circular": 0.018193444237113
+ },
+ {
+  "name": "rustig_koppie",
+  "seam_input": 0.02335750311613083,
+  "seam_constant": 0.03343004360795021,
+  "seam_circular": 0.02455432526767254
+ },
+ {
+  "name": "small_cathedral_02",
+  "seam_input": 0.02484511397778988,
+  "seam_constant": 0.030427929013967514,
+  "seam_circular": 0.021652469411492348
+ },
+ {
+  "name": "smelting_tower_interior",
+  "seam_input": 0.03046194091439247,
+  "seam_constant": 0.049467530101537704,
+  "seam_circular": 0.029503116384148598
+ },
+ {
+  "name": "story_studio_04",
+  "seam_input": 0.004112200811505318,
+  "seam_constant": 0.00788416899740696,
+  "seam_circular": 0.004387472290545702
+ },
+ {
+  "name": "studio_wizja_03",
+  "seam_input": 0.004430488217622042,
+  "seam_constant": 0.005677425302565098,
+  "seam_circular": 0.0047546569257974625
+ },
+ {
+  "name": "wooden_studio_01",
+  "seam_input": 0.011056644842028618,
+  "seam_constant": 0.014883322641253471,
+  "seam_circular": 0.011151613667607307
+ },
+ {
+  "name": "wooden_studio_07",
+  "seam_input": 0.012677015736699104,
+  "seam_constant": 0.016514480113983154,
+  "seam_circular": 0.012152468785643578
+ },
+ {
+  "name": "wooden_studio_08",
+  "seam_input": 0.004382829647511244,
+  "seam_constant": 0.0077468594536185265,
+  "seam_circular": 0.0040902188047766685
+ },
+ {
+  "name": "wooden_studio_15",
+  "seam_input": 0.007102737668901682,
+  "seam_constant": 0.00910954549908638,
+  "seam_circular": 0.00675514992326498
+ }
+]

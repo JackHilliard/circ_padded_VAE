@@ -1,0 +1,19 @@
+# Environment and caches
+env/
+models/
+__pycache__/
+*.pyc
+
+# Panoramas: re-download with scripts/download_panos.py
+data/
+data_holdout/
+
+# Page build: regenerate with scripts/build_page.py
+site/
+
+# Per-panorama outputs: regenerate with the scripts in the README
+results*/recon/
+results*/qualitative/
+results*/qualitative_file_join/
+results_pole/top_view/
+results_pole/pole_pass/

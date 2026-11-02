@@ -1,0 +1,11 @@
+accelerate==1.15.0
+diffusers @ git+https://github.com/huggingface/diffusers@86ef420b17363c28e36ebad6b58555e9aa8feda2
+huggingface_hub==2.4.0
+matplotlib==3.11.2
+numpy==2.4.6
+pillow==13.0.0
+requests==2.34.2
+safetensors==0.8.0
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+transformers==5.22.1

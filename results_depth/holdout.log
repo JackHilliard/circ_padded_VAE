@@ -1,0 +1,36 @@
+/home-local/johil9.nobkp/Documents/Code/circ_padded_VAE/env/lib/python3.11/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+The config attributes {'force_upcast': True} were passed to AutoencoderKLFlux2, but are not expected and will be ignored. Please verify your config.json configuration file.
+encoder {'1/1': 6, '1/2': 5, '1/4': 5, '1/8': 9}
+decoder {'1/1': 8, '1/2': 7, '1/4': 7, '1/8': 11}
+1 anniversary_lounge
+2 brown_photostudio_05
+3 empty_play_room
+4 hikers_cave
+5 indoor_pool
+6 industrial_sunset_02
+7 lago_disola
+8 metro_vijzelgracht
+9 museum_of_history
+10 music_hall_01
+11 old_hall
+12 park_music_stage
+13 poly_haven_studio
+14 qwantani_sunset
+15 rooftop_day
+16 rural_crossroads
+17 scythian_tombs_2
+18 shanghai_bund
+19 short_tunnel
+20 small_empty_room_1
+21 spruit_dawn
+22 stone_alley_03
+23 studio_small_03
+24 suburban_field_01
+25 sundowner_deck
+26 symmetrical_garden
+27 vestibule
+28 winter_river
+29 wooden_studio_18
+30 zwartkops_straight_afternoon

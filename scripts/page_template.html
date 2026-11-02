@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circular Padding in the Flux.2 VAE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a lab notebook. Narrow text column, with figures free to run wider at exact pixels. */
+:root {
+  --surface: #fcfcfb; --raised: #f3f3f0; --line: #dddcd6; --ink: #0b0b0b; --muted: #52514e;
+  --constant: #2a78d6; --circular: #eb6834;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #1a1a19; --raised: #262624; --line: #3b3b38; --ink: #f0efec; --muted: #c3c2b7;
+    --constant: #3987e5; --circular: #d95926; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --surface: #1a1a19; --raised: #262624; --line: #3b3b38; --ink: #f0efec; --muted: #c3c2b7;
+  --constant: #3987e5; --circular: #d95926; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--ink); font: 400 16px/1.6 var(--body); }
+main { max-width: 1640px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 56px; }
+section, header { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1 { font-size: 34px; line-height: 1.2; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 23px; line-height: 1.3; font-weight: 600; margin: 0; text-wrap: balance; }
+h3 { font-size: 16px; font-weight: 600; margin: 8px 0 0; }
+p, ul { margin: 0; max-width: 68ch; }
+ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+a { color: var(--constant); }
+code { font: 400 .9em var(--mono); }
+.note { color: var(--muted); font-size: 14px; }
+.lede { font-size: 19px; line-height: 1.5; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; max-width: 1000px; }
+.tile { background: var(--raised); padding: 14px 16px; border-left: 3px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.tile.cost { border-left-color: var(--circular); }
+.tile.gain { border-left-color: var(--constant); }
+.tile b { font: 500 21px/1.3 var(--mono); white-space: nowrap; }
+.tile span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+caption { text-align: left; color: var(--muted); padding-bottom: 6px; }
+th, td { padding: 6px 14px 6px 0; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--constant); outline-offset: 2px; }
+th[aria-sort] button { color: var(--ink); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; max-width: 1200px; }
+.chart { position: relative; min-width: 0; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 12px var(--body); }
+.tip { position: absolute; display: none; pointer-events: none; background: var(--raised); border: 1px solid var(--line); padding: 6px 9px; font-size: 13px; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 2px; vertical-align: middle; margin-right: 6px; }
+.sheet { background: #fff; padding: 6px; width: max-content; }
+.sheet img { display: block; max-width: none; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, .controls button { font: 500 14px var(--body); color: var(--ink); background: var(--raised); border: 1px solid var(--line); padding: 7px 10px; cursor: pointer; }
+.controls button[aria-pressed="true"] { border-color: var(--ink); }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figcaption { color: var(--muted); font-size: 14px; max-width: 80ch; }
+@media (max-width: 480px) { h1 { font-size: 28px; } main { padding-top: 24px; } .charts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Circular padding in the Flux.2 klein 4B VAE</h1>
+  <p class="lede">Wrapping the convolution padding left and right removes the seam at the edge of a 360° equirectangular panorama, using the stock weights with no finetuning. The cost is about 1% more loss across the rest of the image.</p>
+  <div class="tiles">
+    <div class="tile gain"><b>0.0270 → 0.0192</b><span>Seam gap, constant to circular. The input's own gap is 0.0195. 30 of 30 panoramas improved.</span></div>
+    <div class="tile gain"><b>−11.6%</b><span>MSE within 8 px of the left/right edge. L1 falls 6.6%.</span></div>
+    <div class="tile cost"><b>+1.1%</b><span>L1 in the middle half of the image, worse in 30 of 30 panoramas.</span></div>
+    <div class="tile"><b>3 of 30</b><span>Panoramas with a real discontinuity in the source file, unrelated to the VAE.</span></div>
+  </div>
+</header>
+
+<section id="setup">
+  <h2>What was tested</h2>
+  <ul>
+    <li><b>Model:</b> <code>black-forest-labs/FLUX.2-klein-4B</code> VAE, float32, untiled, using the posterior mode so each run is deterministic.</li>
+    <li><b>Data:</b> 30 Poly Haven tonemapped panoramas, 15 indoor and 15 outdoor, in a seeded sample. Each was resized to 1536 × 768 with wrapped columns so the resize adds no seam. 2048 × 1024 ran out of memory on the 8 GB GPU.</li>
+    <li><b>Change:</b> 58 padded layers in total: 55 standard 3×3 convs and the 3 downsamplers' manual <code>F.pad</code>. <code>padding_mode="circular"</code> alone would miss the downsamplers and would also wrap vertically.</li>
+    <li><b>Amount:</b> the same as the constant padding it replaces. Standard convs wrap 1 column each side. Downsamplers wrap 1 column on the right only. Top and bottom stay zero padded, and GroupNorm is not modified.</li>
+    <li><b>Check:</b> rolling the input by 128 px gives the same output rolled by 128 px. Maximum error falls from 1.197 with constant padding to 0.0028 with circular padding.</li>
+    <li><b>Units:</b> errors use a 0–1 pixel range and are compared pairwise per panorama, with bootstrap 95% confidence intervals.</li>
+  </ul>
+</section>
+
+<section id="edge-loss">
+  <h2>Loss near the edge</h2>
+  <p>Constant padding adds error only in roughly the outer 30–40 px. The y axis starts at 0.012 so that gap is readable.</p>
+  <div class="legend"><span><i style="background:var(--constant)"></i>Constant padding</span><span><i style="background:var(--circular)"></i>Left/right circular padding</span></div>
+  <div class="charts">
+    <figure><div class="chart" id="chart-base"></div><figcaption>Original orientation, 30 panoramas</figcaption></figure>
+    <figure><div class="chart" id="chart-rot"></div><figcaption>Rotated 30°, 30 panoramas</figcaption></figure>
+  </div>
+  <div class="scroll" id="band-base"></div>
+  <div class="scroll" id="band-rot"></div>
+</section>
+
+<section id="seams">
+  <h2>The seam, before and after the VAE</h2>
+  <p>Each strip is a 30° section (128 px) of the panorama, yawed so the VAE's left/right edge sits at the centre, at full height. Images are shown at exact pixels, so narrow screens scroll sideways. Examples are the best, one-third, two-thirds and worst panoramas ranked by seam-gap improvement, so they differ between runs.</p>
+  <figure><div class="scroll"><div class="sheet"><img src="img/base_seam.png" width="1602" height="808" alt="Input, constant and circular strips for four panoramas, centred on the VAE edge"></div></div><figcaption>Original orientation.</figcaption></figure>
+  <figure><div class="scroll"><div class="sheet"><img src="img/base_error.png" alt="Error maps for the same four panoramas"></div></div><figcaption>Absolute error × 8, darker is worse. Constant padding shows a vertical step at the centre of the strip.</figcaption></figure>
+</section>
+
+<section id="rotated">
+  <h2>Are the remaining seams in the panoramas themselves?</h2>
+  <p>Every panorama was rotated 30° before the VAE, with the rotated image as ground truth. The VAE edge and the file's own left/right join then fall in different places. The input is continuous at the new VAE edge, so a jump there comes from the VAE.</p>
+  <div class="scroll" id="locations"></div>
+  <ul>
+    <li><b>Constant padding</b> creates a seam wherever the image edge lands. Once the file join is interior, the jump there returns to input level.</li>
+    <li><b>Circular padding</b> stays at input level at the VAE edge. The rotated output equals the unrotated output rotated afterwards (mean difference 0.00004), so its output does not depend on where the edge falls. A seam left in a circular output is not a padding artifact.</li>
+    <li><b>The file join</b> is only about 4% above typical column variation on average, but it is a real discontinuity in the 3 panoramas below.</li>
+  </ul>
+  <div class="scroll" id="flagged"></div>
+  <figure><div class="scroll"><div class="sheet"><img src="img/rot_seam.png" alt="Rotated run, strips centred on the new VAE edge"></div></div><figcaption>Rotated 30°, centred on the new VAE edge.</figcaption></figure>
+  <figure><div class="scroll"><div class="sheet"><img src="img/rot_error.png" alt="Rotated run, error maps at the new VAE edge"></div></div><figcaption>Rotated 30°, absolute error × 8 at the new VAE edge.</figcaption></figure>
+  <figure><div class="scroll"><div class="sheet"><img src="img/join_seam.png" alt="Rotated run, strips centred on the file join"></div></div><figcaption>Rotated 30°, centred on the original file join, now interior for both models.</figcaption></figure>
+  <figure><div class="scroll"><div class="sheet"><img src="img/join_error.png" alt="Rotated run, error maps at the file join"></div></div><figcaption>Rotated 30°, absolute error × 8 at the file join.</figcaption></figure>
+  <h3>The 3 panoramas with an inherent join</h3>
+  <div class="scroll"><div style="display:flex;gap:12px;width:max-content">
+    <div class="sheet"><img src="img/join_kloofendal_overcast_puresky.png" alt="kloofendal_overcast_puresky at the file join"></div>
+    <div class="sheet"><img src="img/join_wooden_studio_08.png" alt="wooden_studio_08 at the file join"></div>
+    <div class="sheet"><img src="img/join_fireplace.png" alt="fireplace at the file join"></div>
+  </div></div>
+</section>
+
+<section id="top-view">
+  <h2>The top quadrant in a regular field of view</h2>
+  <p>A 90° perspective view looking straight up, which covers the top quarter of the panorama's height. The left/right seam runs from the centre of the frame to the bottom edge. Stock output shows it as a line in the error maps, clearest on <code>clarens_midday</code> and <code>hotel_room</code>. Circular padding removes it.</p>
+  <figure><div class="scroll"><div class="sheet"><img src="img/top_view.png" alt="Input, constant and circular views looking straight up for four panoramas"></div></div><figcaption>Original orientation, same four panoramas as the seam figure.</figcaption></figure>
+  <figure><div class="scroll"><div class="sheet"><img src="img/top_error.png" alt="Error maps for the views looking straight up"></div></div><figcaption>Absolute error × 8, darker is worse.</figcaption></figure>
+  <p>Circular padding does not improve the pole itself. Mean L1 across this view rises 1.7%, the same small GroupNorm cost seen elsewhere, and the spread around the top row is unchanged at 0.0075 against 0.0071 in the input.</p>
+</section>
+
+<section id="improvements">
+  <h2>Improvements tested</h2>
+  <p>All were run on all 30 panoramas. None is in the drop-in module. Sphere-weighted L1 weights each row by its true area, so the stretched poles do not count extra.</p>
+  <div class="scroll"><table>
+    <caption>Mean values</caption>
+    <thead><tr><th>Variant</th><th>Seam gap</th><th>L1 within 16 px of edge</th><th>Sphere-weighted L1</th><th>Top view L1</th><th>Top 16 rows L1</th><th>Top row spread</th></tr></thead>
+    <tbody>
+      <tr><td>Constant</td><td>0.0270</td><td>0.01358</td><td>0.01362</td><td>0.00775</td><td>0.00630</td><td>0.0075</td></tr>
+      <tr><td>Circular</td><td>0.0192</td><td>0.01300</td><td>0.01374</td><td>0.00789</td><td>0.00640</td><td>0.0075</td></tr>
+      <tr><td>Circular with GroupNorm replay</td><td>0.0190</td><td>0.01284</td><td>0.01358</td><td>0.00775</td><td>0.00629</td><td>0.0075</td></tr>
+      <tr><td>Pole-aware</td><td>0.0194</td><td>0.01374</td><td>0.01407</td><td>0.00830</td><td>0.01385</td><td>0.0179</td></tr>
+      <tr><td>Pole-aware with GroupNorm replay</td><td>0.0186</td><td>0.01331</td><td>0.01364</td><td>0.00795</td><td>0.01368</td><td>0.0176</td></tr>
+      <tr><td>Two-way flip, no shift</td><td>0.0194</td><td>0.01410</td><td>0.01407</td><td>0.00831</td><td>0.01552</td><td>0.0247</td></tr>
+      <tr><td>Two-way flip with GroupNorm replay</td><td>0.0186</td><td>0.01367</td><td>0.01364</td><td>0.00796</td><td>0.01538</td><td>0.0246</td></tr>
+      <tr><td>Repeated edge row</td><td>0.0194</td><td>0.01406</td><td>0.01408</td><td>0.00832</td><td>0.01614</td><td>0.0264</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>GroupNorm replay works.</b> It runs the encoder once with constant padding, then reuses those statistics in the circular encoder. Every region beats plain circular by 1.2–1.7% in L1, and sphere-weighted L1 goes from +0.8% to −0.3% against constant. The cost is a second encoder pass.</li>
+    <li><b>Pole-aware padding failed in this form.</b> It uses each layer's own top row, shifted half a turn, as the top padding, and does the same at the bottom. L1 in the top 16 rows more than doubled, and it adds a star-shaped artifact at the zenith. The cause is not established.</li>
+    <li><b>Flipped mirror padding, flipped both ways with no half-width shift, did the same or worse.</b> At padding 1 the vertical flip has no effect, so the pad is the edge row reversed left to right. L1 in the top 16 rows is 12% worse than the half-turn version and 142% worse than plain circular, with the same star at the zenith. Repeating the edge row with no flip at all is worse again. Every non-zero top/bottom padding tested is far worse than zeros on stock weights, which suggests these weights rely on zero padding at the top and bottom. This has not been tested with finetuning.</li>
+  </ul>
+  <figure><div class="scroll"><div class="sheet"><img src="img/top_compare.png" alt="Input, circular, two-way flip and half-turn views looking straight up"></div></div><figcaption>Plain circular, two-way flip and half-turn pole padding.</figcaption></figure>
+  <figure><div class="scroll"><div class="sheet"><img src="img/top_compare_error.png" alt="Error maps for circular, two-way flip and half-turn padding"></div></div><figcaption>Absolute error × 8, darker is worse.</figcaption></figure>
+</section>
+
+<section id="photos">
+  <h2>Do ordinary photos also rely on zero padding?</h2>
+  <p>Yes. Repeating the edge instead of zero padding roughly doubles error along that edge on ordinary photos too, so the penalty is not specific to poles. The test used 60 horizon-facing 65° crops at 768 × 768, two from each panorama (yaw 90° and 270°), with no wrapping. Results are averaged per panorama.</p>
+  <div class="scroll"><table>
+    <caption>Change in L1 against stock, within 16 px of each edge, with 30 panoramas in each row</caption>
+    <thead><tr><th>Repeated edges</th><th>Top</th><th>Bottom</th><th>Left</th><th>Right</th><th>Interior</th></tr></thead>
+    <tbody>
+      <tr><td>Top and bottom</td><td>+95.3%</td><td>+95.7%</td><td>+7.5%</td><td>+8.2%</td><td>+2.1%</td></tr>
+      <tr><td>Left and right</td><td>+7.8%</td><td>+5.9%</td><td>+94.9%</td><td>+94.3%</td><td>+1.7%</td></tr>
+      <tr><td>All four</td><td>+104.9%</td><td>+102.2%</td><td>+103.1%</td><td>+103.0%</td><td>+4.5%</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>All edges behave alike.</b> Repeating the side edges costs as much as repeating the top and bottom, so this is about image boundaries in general.</li>
+    <li><b>Real data at the sides is different.</b> Wrapping brings in content the network has not seen, and edge error falls. Repeating brings in nothing new, and edge error doubles.</li>
+    <li><b>Why pole padding probably fails.</b> Rows near a pole are almost one colour, so the half-turn and flip pads are close to a repeated row. All three scored about the same. That is consistent with this test and has not been tested directly.</li>
+    <li><b>Flatness.</b> On photos, flatter top rows lose less (Spearman 0.61 between top row spread and added error). The flattest third adds 0.0021 L1 and the busiest third adds 0.0121. Panorama poles are flatter still but add about 0.0097, so flatness alone does not protect them. These figures come from different content, so that comparison is indicative only.</li>
+  </ul>
+  <figure><div class="scroll"><div class="sheet"><img src="img/crop_top.png" alt="Top of three photo crops with stock and repeated padding, and error maps"></div></div><figcaption>Top 384 px of the centre of each crop, from flat to busy top rows. Absolute error × 8, darker is worse.</figcaption></figure>
+</section>
+
+<section id="pole-pass">
+  <h2>A second pass with the poles on the equator</h2>
+  <p>This rotates the panorama 90° in pitch so the poles sit on the equator, runs the circular VAE, rotates back, and blends the result in above 55–65° latitude. No training is involved. It did not help.</p>
+  <div class="scroll"><table>
+    <caption>30 panoramas. Resample only blends in the same rotation with no VAE, and sets the blur floor.</caption>
+    <thead><tr><th>Metric</th><th>Circular</th><th>With pole pass</th><th>Change</th><th>Improved</th><th>Resample only</th></tr></thead>
+    <tbody id="pole-pass-rows"></tbody>
+  </table></div>
+  <ul>
+    <li>The star-free zenith is real, but plain circular has no star either, and error rises in every L1 measure.</li>
+    <li>The lower seam gap and top row spread come from resampling blur, not a better reconstruction. Resampling alone reaches about the same values, and the top row spread falls below the input's 0.0071.</li>
+    <li>Bilinear resampling limits this test. Sharper resampling could change the numbers, which has not been tested.</li>
+  </ul>
+  <figure><div class="scroll"><div class="sheet"><img src="img/top_pole_pass.png" alt="Views looking straight up comparing circular with the pole pass"></div></div><figcaption>Fine detail near the zenith softens, clearest on <code>smelting_tower_interior</code>. Absolute error × 8.</figcaption></figure>
+</section>
+
+<section id="interior">
+  <h2>Why the middle of the image gets worse</h2>
+  <p>Padding is local, so the +1.1% needs another route into the interior. Tests on 6 panoramas trace it to the encoder's GroupNorm, whose statistics are computed over the whole feature map. Changing the edges shifts those statistics, and that shift reaches every pixel. The GroupNorm layers themselves are unchanged.</p>
+  <div class="scroll"><table>
+    <caption>Which side is patched</caption>
+    <thead><tr><th>Variant</th><th>L1 within 16 px</th><th>L1, middle half</th></tr></thead>
+    <tbody>
+      <tr><td>Stock</td><td>0.01637</td><td>0.01440</td></tr>
+      <tr><td>Circular encoder and decoder</td><td>0.01567</td><td>0.01454</td></tr>
+      <tr><td>Circular encoder only</td><td>0.02838</td><td>0.01453</td></tr>
+      <tr><td>Circular decoder only</td><td>0.02668</td><td>0.01441</td></tr>
+    </tbody>
+  </table></div>
+  <div class="scroll"><table>
+    <caption>Circular model with constant-padding values replayed in its encoder</caption>
+    <thead><tr><th>Replayed</th><th>L1 within 16 px</th><th>Middle half vs control</th></tr></thead>
+    <tbody>
+      <tr><td>Nothing</td><td>0.01567</td><td>+0.92%</td></tr>
+      <tr><td>GroupNorm statistics</td><td>0.01550</td><td>−0.20%</td></tr>
+      <tr><td>Attention update</td><td>0.01563</td><td>+0.83%</td></tr>
+      <tr><td>Both</td><td>0.01545</td><td>−0.17%</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Patch both encoder and decoder. Patching one side nearly doubles edge error.</li>
+    <li>Replaying GroupNorm removes the interior penalty and helps the edges a little more, but it needs a second, constant-padded pass. It was used here as a diagnostic only.</li>
+    <li>Interior results are the same on CPU (+1.6% and +2.6% on 2 panoramas). The hook path with zero padding is identical to stock on CPU.</li>
+  </ul>
+</section>
+
+<section id="groupnorm">
+  <h2>The GroupNorm fix on held-out panoramas</h2>
+  <p>GroupNorm normalises each feature map with a mean and variance taken over the whole map, so edge pixels influence every pixel. Wrapping changes the edges, which nudges those statistics. The fix runs the encoder once with constant padding, keeps its GroupNorm statistics, and uses them in the circular encoder. The convolutions still wrap.</p>
+  <div class="scroll"><table>
+    <caption>30 new panoramas not used to find the fix. Change is replay against plain circular.</caption>
+    <thead><tr><th>Metric</th><th>Constant</th><th>Circular</th><th>Circular + replay</th><th>Change</th><th>95% CI</th><th>Improved</th></tr></thead>
+    <tbody id="gn-rows"></tbody>
+  </table></div>
+  <ul>
+    <li><b>Interior loss:</b> the +1.1% penalty is gone, at −0.03% against stock with a 95% CI of [−0.19%, +0.16%].</li>
+    <li><b>Interior pixels:</b> these do not fully return to stock. Mean difference from stock falls 19%, and latent difference falls 43%. Loss matches stock, but the output is not identical.</li>
+    <li><b>Size of the shift:</b> statistics move by only 0.3% of a standard deviation on average, and 1% at most, across 22 encoder layers.</li>
+    <li><b>Wraparound:</b> rolling the input now depends slightly on where the edge falls. Mean error rises from 0.00003 to 0.00008, well under one 8-bit level.</li>
+    <li><b>Cost at 1536 × 768:</b> encoding takes 1.40 s instead of 0.69 s, and peak memory rises from 4.0 GB to 4.6 GB. Decoding is unchanged.</li>
+    <li><b>Limit:</b> it only applies to encoding, so decoding generated latents gets no benefit.</li>
+  </ul>
+  <figure><div class="scroll"><div class="sheet"><img src="img/gn_difference.png" alt="Difference from stock for circular and circular with replay"></div></div><figcaption>Difference from stock × 64, darker is larger. Replay removes the soft, broad tonal shift across the interior. Thin outlines of the scene remain, and the wrapped edges still differ as intended.</figcaption></figure>
+  <h3>Could removing some circular padding replace the second pass?</h3>
+  <p>No. Removing wrapping at any depth loses more at the edges than it recovers in the interior. Depths are the feature resolutions 1/1 to 1/8, with 25 encoder and decoder cut points tested on the original 30 panoramas, plus each single depth removed. The main settings were then repeated on the 30 held-out panoramas.</p>
+  <div class="scroll"><table>
+    <caption>Held-out panoramas</caption>
+    <thead><tr><th>Encoder wraps</th><th>Decoder wraps</th><th>L1 within 8 px</th><th>L1 within 16 px</th><th>L1, middle half</th><th>Sphere-weighted L1</th></tr></thead>
+    <tbody>
+      <tr><td>None (stock)</td><td>None</td><td>0.01189</td><td>0.01163</td><td>0.01102</td><td>0.01160</td></tr>
+      <tr><td>All depths</td><td>All depths</td><td>0.01102</td><td>0.01106</td><td>0.01115</td><td>0.01169</td></tr>
+      <tr><td>All depths, with replay</td><td>All depths</td><td>0.01089</td><td>0.01093</td><td>0.01102</td><td>0.01157</td></tr>
+      <tr><td>Without 1/8</td><td>All depths</td><td>0.01439</td><td>0.01313</td><td>0.01110</td><td>0.01171</td></tr>
+      <tr><td>Without 1/8</td><td>Without 1/8</td><td>0.01587</td><td>0.01451</td><td>0.01113</td><td>0.01180</td></tr>
+      <tr><td>1/1 and 1/2 only</td><td>1/1 and 1/2 only</td><td>0.01560</td><td>0.01400</td><td>0.01110</td><td>0.01174</td></tr>
+      <tr><td>1/1 only</td><td>1/1 only</td><td>0.01467</td><td>0.01324</td><td>0.01109</td><td>0.01170</td></tr>
+      <tr><td>None</td><td>All depths</td><td>0.02188</td><td>0.01931</td><td>0.01101</td><td>0.01183</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Every partial setting has worse edge L1 than stock, so the seam fix needs all depths in both encoder and decoder.</li>
+    <li>The interior penalty builds across all encoder depths, and full resolution contributes the largest share, not the deepest layers.</li>
+    <li>Seam gap alone can mislead here. With no encoder wrapping and a full decoder it falls to 0.0158, below the input's 0.0180, while L1 within 8 px nearly doubles.</li>
+  </ul>
+</section>
+
+<section id="panoramas">
+  <h2>Every panorama</h2>
+  <p>Seam gap is the mean of <code>|col[0] − col[−1]|</code>. Select a column heading to sort, or a panorama to open it in the viewer below.</p>
+  <div class="scroll" id="pano-table"></div>
+  <div class="controls">
+    <button id="prev" type="button" aria-label="Previous panorama">Previous</button>
+    <select id="pano" aria-label="Panorama"></select>
+    <button id="next" type="button" aria-label="Next panorama">Next</button>
+    <button id="view-base" type="button" aria-pressed="true">Original orientation</button>
+    <button id="view-rot" type="button" aria-pressed="false">Rotated 30°</button>
+  </div>
+  <figure><div class="scroll"><div class="sheet"><img id="viewer" alt=""></div></div><figcaption id="viewer-cap"></figcaption></figure>
+</section>
+
+<section id="papers">
+  <h2>Related work</h2>
+  <p class="note">From search summaries, not a full reading of the papers or a full literature review. PanFlow and SpheRoPE come from secondary pages. No paper found isolates this on an un-finetuned Flux.2 VAE or explains the GroupNorm effect.</p>
+  <ul>
+    <li><a href="https://arxiv.org/html/2601.16192v1">360Anything</a>: the closest match. It blames VAE zero padding for the seam, and pads the image before encoding then crops the latent.</li>
+    <li><a href="https://arxiv.org/pdf/2311.13141">Diffusion360</a>: circular blending during denoising and VAE decoding, with decoding mattering more.</li>
+    <li><a href="https://arxiv.org/pdf/2505.16862v2">Dual-space circular padding</a>: cyclic padding in both latent and pixel space.</li>
+    <li><a href="https://www.emergentmind.com/topics/panflow">PanFlow</a>: wraps columns inside each 2D convolution, the nearest to this approach.</li>
+    <li><a href="https://www.emergentmind.com/topics/spherope">SpheRoPE</a>: circular padding in the VAE with a spherical positional encoding.</li>
+    <li><a href="https://arxiv.org/pdf/2407.18207">Geometry Fidelity for Spherical Images</a>: proposes the Discontinuity Score, a published seam metric.</li>
+    <li><a href="https://huggingface.co/Arrexel/pattern-diffusion">Pattern Diffusion</a>: the seamless-texture technique of setting Conv2d layers to circular padding.</li>
+  </ul>
+</section>
+
+<footer class="note">Panoramas from <a href="https://polyhaven.com/hdris">Poly Haven</a>, CC0. All figures reproduce from the project's <code>scripts/</code> folder.</footer>
+</main>
+<script>
+const D = __DATA__;
+const fmt = (v, n = 4) => v.toFixed(n);
+const pct = v => (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%";
+const ci = c => "[" + pct(c[0]) + ", " + pct(c[1]) + "]";
+const regions = {"<8px": "Within 8 px", "<16px": "Within 16 px", "<32px": "Within 32 px", "<64px": "Within 64 px", "<128px": "Within 128 px", "interior (middle half)": "Middle half"};
+
+function bandTable(id, m, title) {
+  const rows = Object.keys(regions).map(k => {
+    const a = m.L1[k], b = m.MSE[k];
+    return `<tr><td>${regions[k]}</td><td>${fmt(a.constant, 5)}</td><td>${fmt(a.circular, 5)}</td><td>${pct(a.pct)}</td><td>${ci(a.ci)}</td><td>${a.improved}/${a.n}</td><td>${pct(b.pct)}</td><td>${ci(b.ci)}</td><td>${b.improved}/${b.n}</td></tr>`;
+  }).join("");
+  document.getElementById(id).innerHTML = `<table><caption>${title}</caption><thead><tr><th>Region</th><th>L1 constant</th><th>L1 circular</th><th>L1 change</th><th>95% CI</th><th>Improved</th><th>MSE change</th><th>95% CI</th><th>Improved</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+bandTable("band-base", D.base, "Change in loss, original orientation");
+bandTable("band-rot", D.rot, "Change in loss, rotated 30°");
+
+const names_pp = {top16: "L1, top 16 rows", top_quarter: "L1, top quarter", bottom_quarter: "L1, bottom quarter", sphere_weighted: "Sphere-weighted L1", top_view: "Top view L1", seam_gap: "Seam gap", pole_ring: "Top row spread"};
+document.getElementById("pole-pass-rows").innerHTML = Object.keys(names_pp).map(k => { const m = D.polePass[k]; return `<tr><td>${names_pp[k]}</td><td>${fmt(m.plain, 5)}</td><td>${fmt(m.blended, 5)}</td><td>${pct(m.pct)}</td><td>${m.improved}/30</td><td>${fmt(m.resample_only, 5)}</td></tr>`; }).join("");
+
+const gnNames = {edge8: "L1 within 8 px", edge16: "L1 within 16 px", middle: "L1, middle half", sphere: "Sphere-weighted L1", top_view: "Top view L1", seam: "Seam gap", mse8: "MSE within 8 px"};
+document.getElementById("gn-rows").innerHTML = Object.keys(gnNames).map(k => { const m = D.groupnorm[k], c = m.replay_vs_circular; return `<tr><td>${gnNames[k]}</td><td>${fmt(m.constant, 5)}</td><td>${fmt(m.circular, 5)}</td><td>${fmt(m.replay, 5)}</td><td>${pct(c.pct)}</td><td>${ci(c.ci)}</td><td>${c.improved}/30</td></tr>`; }).join("");
+
+const L = D.locations;
+document.getElementById("locations").innerHTML = `<table><caption>Mean jump between columns</caption><thead><tr><th>Location</th><th>Input</th><th>Constant</th><th>Circular</th></tr></thead><tbody>
+<tr><td>New VAE edge</td><td>${fmt(L.input.vae_edge)}</td><td>${fmt(L.constant.vae_edge)}</td><td>${fmt(L.circular.vae_edge)}</td></tr>
+<tr><td>Original file join, now interior</td><td>${fmt(L.input.file_join)}</td><td>${fmt(L.constant.file_join)}</td><td>${fmt(L.circular.file_join)}</td></tr>
+<tr><td>Typical neighbouring columns</td><td>${fmt(L.input.typical)}</td><td>${fmt(L.constant.typical)}</td><td>${fmt(L.circular.typical)}</td></tr></tbody></table>`;
+const flagged = D.panos.filter(p => p.join_ratio > 2).sort((a, b) => b.join_ratio - a.join_ratio);
+document.getElementById("flagged").innerHTML = `<table><caption>Input jump at the file join</caption><thead><tr><th>Panorama</th><th>Jump</th><th>Typical column</th><th>Ratio</th></tr></thead><tbody>${flagged.map(p => `<tr><td>${p.name}</td><td>${fmt(p.join)}</td><td>${fmt(p.typical)}</td><td>${p.join_ratio.toFixed(1)}×</td></tr>`).join("")}</tbody></table>`;
+
+function chart(id, prof) {
+  const el = document.getElementById(id), W = 560, H = 310, m = {l: 58, r: 14, t: 12, b: 44};
+  const y0 = .012, y1 = .017, x = d => m.l + Math.log10(d) / Math.log10(160) * (W - m.l - m.r);
+  const y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const path = a => a.map((v, i) => (i ? "L" : "M") + x(i + 1).toFixed(1) + " " + y(v).toFixed(1)).join("");
+  const yt = [.012, .013, .014, .015, .016, .017], xt = [1, 2, 5, 10, 20, 50, 100];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mean L1 error against pixels from the edge. Constant padding rises near the edge and circular padding stays flat.">
+  ${yt.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(3)}</text>`).join("")}
+  ${xt.map(v => `<text x="${x(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`).join("")}
+  <text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">Pixels from the left/right edge</text>
+  <text transform="translate(13 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Mean L1 error</text>
+  <path d="${path(prof.constant)}" fill="none" stroke="var(--constant)" stroke-width="2"/>
+  <path d="${path(prof.circular)}" fill="none" stroke="var(--circular)" stroke-width="2"/>
+  <line class="cross" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" visibility="hidden"/>
+  <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), cross = el.querySelector(".cross"), tip = el.querySelector(".tip");
+  svg.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const d = Math.min(160, Math.max(1, Math.round(10 ** ((px - m.l) / (W - m.l - m.r) * Math.log10(160)))));
+    cross.setAttribute("x1", x(d)); cross.setAttribute("x2", x(d)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `${d} px from edge<br>Constant ${fmt(prof.constant[d - 1], 5)}<br>Circular ${fmt(prof.circular[d - 1], 5)}`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(x(d) / W * r.width + 10, r.width - tip.offsetWidth) + "px";
+    tip.style.top = "14px";
+  });
+  svg.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); tip.style.display = "none"; });
+}
+chart("chart-base", D.profiles.base);
+chart("chart-rot", D.profiles.rot);
+
+const cols = [["name", "Panorama", v => v], ["category", "Type", v => v], ["input", "Input", fmt], ["constant", "Constant", fmt], ["circular", "Circular", fmt], ["change", "Change", pct], ["rot_input", "Rotated input", fmt], ["rot_constant", "Rotated constant", fmt], ["rot_circular", "Rotated circular", fmt], ["join_ratio", "File join ratio", v => v.toFixed(1) + "×"]];
+let sortKey = "change", sortDir = 1;
+function renderTable() {
+  const rows = [...D.panos].sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : -1) * sortDir);
+  document.getElementById("pano-table").innerHTML = `<table><thead><tr>${cols.map(c => `<th ${c[0] === sortKey ? `aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-k="${c[0]}">${c[1]}</button></th>`).join("")}</tr></thead><tbody>${rows.map(p => `<tr>${cols.map((c, i) => `<td>${i ? c[2](p[c[0]]) : `<a href="#panoramas" data-n="${p.name}">${p.name}</a>`}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+document.getElementById("pano-table").addEventListener("click", e => {
+  const k = e.target.dataset.k, n = e.target.dataset.n;
+  if (k) { sortDir = k === sortKey ? -sortDir : 1; sortKey = k; renderTable(); }
+  if (n) { e.preventDefault(); sel.value = n; show(); }
+});
+renderTable();
+
+const sel = document.getElementById("pano"), names = D.panos.map(p => p.name).sort();
+sel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join("");
+let view = "base";
+function show() {
+  const n = sel.value, img = document.getElementById("viewer");
+  img.src = `img/${view}/${n}.png`; img.alt = `${n}: input, constant, circular and error strips`;
+  document.getElementById("viewer-cap").textContent = `${n}, ${view === "base" ? "original orientation" : "rotated 30°"}, 30° section centred on the VAE edge. Error strips are × 8.`;
+  document.getElementById("view-base").setAttribute("aria-pressed", view === "base");
+  document.getElementById("view-rot").setAttribute("aria-pressed", view === "rot");
+}
+sel.addEventListener("change", show);
+const step = d => { sel.selectedIndex = (sel.selectedIndex + d + names.length) % names.length; show(); };
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+document.getElementById("view-base").addEventListener("click", () => { view = "base"; show(); });
+document.getElementById("view-rot").addEventListener("click", () => { view = "rot"; show(); });
+show();
+</script>
+</body>
+</html>
